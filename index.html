@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Three Shorts for Marc</title>
+<style>
+:root{--bg:#f4efe6;--fg:#221c15;--mute:#6f6455;--card:#fffaf2;--line:#ddd2c0;--accent:#8a4b1c}
+@media (prefers-color-scheme:dark){:root{--bg:#17130e;--fg:#efe6d8;--mute:#a69885;--card:#211b14;--line:#3a3127;--accent:#e0a06a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,"Iowan Old Style",serif}
+main{max-width:1040px;margin:0 auto;padding:36px 16px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 10px}
+.note{color:var(--mute);max-width:660px;margin:0 0 28px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.frame{position:relative;width:100%;aspect-ratio:9/16;border-radius:8px;background:#000 center/cover no-repeat;overflow:hidden}
+.frame video{width:100%;height:100%;display:block}
+.frame button{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:30px;cursor:pointer}
+.frame button:disabled{font-size:14px;width:120px;border-radius:38px;cursor:default}
+figcaption{padding:10px 4px 2px;font-size:15px}
+figcaption b{display:block}
+figcaption span{color:var(--mute);font-size:13px}
+a{color:var(--accent);cursor:pointer}
+#err{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+footer{margin-top:32px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Your Heirloom Beam Compass video, as three Shorts</h1>
+<p class="note">Cut from the archive.org copy of the video. The titles on top are ours, not quotes from you. They aren't posted anywhere: the files here are encrypted and only the link in my email opens them. If you'd like the page gone sooner, reply to my email. Either way it comes down on December 31.</p>
+<p id="err">This link is missing its key. Please open the full link from the email.</p>
+<div class="grid" id="grid"></div>
+<footer>samsbench</footer>
+</main>
+<script>
+const CLIPS = [
+  {id: "s1", title: "I glued it backwards. Twice.", from: "6:04–6:52"},
+  {id: "s2", title: "Epoxy is… an adhesive?", from: "2:26–3:02"},
+  {id: "s3", title: "Total overkill. Worth it.", from: "0:49–1:26"},
+];
+const raw = location.hash.slice(1);
+const grid = document.getElementById("grid");
+let keyP = null;
+if (!raw) {
+  document.getElementById("err").style.display = "block";
+} else {
+  const b = atob(raw.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((raw.length + 3) % 4));
+  keyP = crypto.subtle.importKey("raw", Uint8Array.from(b, c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+}
+async function dec(name, type) {
+  const buf = await (await fetch(name + ".bin")).arrayBuffer();
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: new Uint8Array(buf, 0, 12)}, await keyP, new Uint8Array(buf, 12));
+  return URL.createObjectURL(new Blob([plain], {type}));
+}
+for (const c of CLIPS) {
+  const fig = document.createElement("figure");
+  fig.innerHTML = `<div class="frame"><button aria-label="Play">▶</button></div>
+    <figcaption><b></b><span>from ${c.from} · <a>download 1080p</a></span></figcaption>`;
+  fig.querySelector("b").textContent = c.title;
+  grid.appendChild(fig);
+  if (!keyP) { fig.querySelector("button").disabled = true; continue; }
+  const frame = fig.querySelector(".frame"), btn = fig.querySelector("button"), dl = fig.querySelector("a");
+  dec(c.id + "_jpg", "image/jpeg").then(u => frame.style.backgroundImage = `url(${u})`).catch(() => {});
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = "loading…";
+    try {
+      const v = document.createElement("video");
+      v.controls = true; v.playsInline = true; v.src = await dec(c.id + "_mp4", "video/mp4");
+      frame.replaceChildren(v); v.play().catch(() => {});
+    } catch (e) { btn.textContent = "couldn't open"; }
+  };
+  dl.onclick = async () => {
+    const t = dl.textContent; dl.textContent = "preparing…";
+    try {
+      const a = document.createElement("a");
+      a.href = await dec(c.id + "_1080_mp4", "video/mp4"); a.download = `beam-compass-short-${c.id.slice(1)}.mp4`;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) {}
+    dl.textContent = t;
+  };
+}
+</script>
+</body>
+</html>
