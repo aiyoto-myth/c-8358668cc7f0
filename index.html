@@ -31,7 +31,7 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
 <body>
 <main>
 <h1>Your Heirloom Beam Compass video, as three Shorts</h1>
-<p class="note">Cut from the archive.org copy of the video. The titles on top are ours, not quotes from you. They aren't posted anywhere: the files here are encrypted and only the link in my email opens them. If you'd like the page gone sooner, reply to my email. Either way it comes down on December 31.</p>
+<p class="note">Cut from the archive.org copy of the video. The titles on top are ours, not quotes from you. They aren't public anywhere: the page is unlisted and the files here are encrypted, so only the link in my email plays them. If you'd like the page gone sooner, reply to my email. Either way it comes down on December 31.</p>
 <p id="err">This link is missing its key. Please open the full link from the email.</p>
 <div class="grid" id="grid"></div>
 <footer>samsbench</footer>
@@ -62,7 +62,7 @@ for (const c of CLIPS) {
     <figcaption><b></b><span>from ${c.from} · <a>download 1080p</a></span></figcaption>`;
   fig.querySelector("b").textContent = c.title;
   grid.appendChild(fig);
-  if (!keyP) { fig.querySelector("button").disabled = true; continue; }
+  if (!keyP) { fig.querySelector("button").disabled = true; fig.querySelector("span").textContent = "from " + c.from; continue; }
   const frame = fig.querySelector(".frame"), btn = fig.querySelector("button"), dl = fig.querySelector("a");
   dec(c.id + "_jpg", "image/jpeg").then(u => frame.style.backgroundImage = `url(${u})`).catch(() => {});
   btn.onclick = async () => {
